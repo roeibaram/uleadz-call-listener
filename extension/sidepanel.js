@@ -37,6 +37,7 @@ let pendingStop = false;
 let persistenceTimer = null;
 let segments = new Map();
 let savedBridgeToken = "";
+let callTimer = null;
 
 elements.extensionId.textContent = chrome.runtime.id;
 
@@ -71,6 +72,37 @@ async function updateTokenFingerprint(token) {
 
 function formatTime(dateString) {
   return new Date(dateString).toLocaleString();
+}
+
+function formatElapsed(startedAt) {
+  const startedAtTime = new Date(startedAt).getTime();
+  if (Number.isNaN(startedAtTime)) return "00:00";
+
+  const elapsedSeconds = Math.max(0, Math.floor((Date.now() - startedAtTime) / 1000));
+  const hours = Math.floor(elapsedSeconds / 3600);
+  const minutes = Math.floor((elapsedSeconds % 3600) / 60);
+  const seconds = elapsedSeconds % 60;
+
+  if (hours > 0) {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function updateCallTime() {
+  if (!currentCall) return;
+  elements.callTime.textContent = `Started ${formatTime(currentCall.startedAt)} · ${formatElapsed(currentCall.startedAt)} elapsed`;
+}
+
+function startCallTimer() {
+  clearInterval(callTimer);
+  callTimer = setInterval(updateCallTime, 1000);
+  updateCallTime();
+}
+
+function stopCallTimer() {
+  clearInterval(callTimer);
+  callTimer = null;
 }
 
 function downloadTranscript(call) {
@@ -149,7 +181,7 @@ function renderCurrentCall() {
     return;
   }
 
-  elements.callTime.textContent = `Started ${formatTime(currentCall.startedAt)}`;
+  updateCallTime();
   elements.transcript.textContent = currentCall.transcript || PLACEHOLDER;
   elements.copy.disabled = !currentCall.transcript;
 }
@@ -207,6 +239,7 @@ function stopTracks() {
 }
 
 function finishUi(message = "Stopped") {
+  stopCallTimer();
   stopTracks();
   queuedAudio = [];
   socket = null;
@@ -458,6 +491,7 @@ async function startListening() {
   lastSpeechAt = 0;
   bridgeReady = false;
   pendingStop = false;
+  startCallTimer();
   renderCurrentCall();
   renderHistory();
   persistCalls();
