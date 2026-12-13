@@ -606,6 +606,13 @@ elements.clearHistory.addEventListener("click", async () => {
     showError("Stop listening before clearing call history.");
     return;
   }
+  if (calls.length === 0) {
+    elements.historyStatus.textContent = "There is no call history to clear.";
+    return;
+  }
+  if (!window.confirm("Clear all saved call transcripts from this browser?")) {
+    return;
+  }
   clearTimeout(persistenceTimer);
   try {
     await chrome.storage.local.remove("calls");
@@ -616,7 +623,7 @@ elements.clearHistory.addEventListener("click", async () => {
   }
   calls = [];
   clearError();
-  elements.historyStatus.textContent = "";
+  elements.historyStatus.textContent = "Call history cleared.";
   renderCurrentCall();
   renderHistory();
 });
